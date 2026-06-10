@@ -15,9 +15,9 @@ $(out)/.rpm: $(out)/.rpm.download
 	done
 	mv $(os)/lib64/* $(os)/usr/lib64/
 	cd $(os) && rmdir lib64 && ln -s usr/lib64
-	mkdir --p $(os)/home/bob
-	cp .bashrc $(os)/home/bob/
-	echo 'bob:x:1000:100:BOB TEST USER:/home/bob:/bin/bash' >> $(os)/etc/passwd
+	mkdir --p $(os)/$(HOME)
+	echo "$(USER):x:$(UID):$(GID):TEST USER:$(HOME):/bin/bash" >> $(os)/etc/passwd
+	$(bwrap) --clearenv /bin/glib-compile-schemas /usr/share/glib-2.0/schemas/
 	touch $@
 
 $(out)/.rpm.download: rpm.txt
@@ -33,6 +33,7 @@ clean-os:
 	sudo rm -rf $(os)
 	rm -f $(out)/.rpm
 
+bwrap := bwrap --bind $(os) / --proc /proc --dev /dev --bind $$XDG_RUNTIME_DIR $$XDG_RUNTIME_DIR --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd --bind /sys /sys --bind-try /etc/X11/fontpath.d/ /etc/X11/fontpath.d/ --bind /usr/share/fontconfig /usr/share/fontconfig --bind /etc/fonts /etc/fonts --bind /usr/share/fonts /usr/share/fonts --bind $(HOME) $(HOME)
+
 test: $(out)/.rpm
-	cp ~/.Xauthority $(os)/home/bob/
-	bwrap --bind $(os) / --proc /proc --dev /dev --clearenv --bind $$XDG_RUNTIME_DIR $$XDG_RUNTIME_DIR --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd --ro-bind /sys/dev/char /sys/dev/char --ro-bind '/sys/devices/pci0000:00' '/sys/devices/pci0000:00' --bind ~/Videos /home/bob/Videos  /bin/bash
+	$(bwrap) --chdir $(HOME) /bin/bash
