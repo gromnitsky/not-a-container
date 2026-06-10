@@ -15,8 +15,6 @@ $(out)/.rpm: $(out)/.rpm.download
 	done
 	mv $(os)/lib64/* $(os)/usr/lib64/
 	cd $(os) && rmdir lib64 && ln -s usr/lib64
-	mkdir --p $(os)/$(HOME)
-	echo "$(USER):x:$(UID):$(GID):TEST USER:$(HOME):/bin/bash" >> $(os)/etc/passwd
 	$(bwrap) --clearenv /bin/glib-compile-schemas /usr/share/glib-2.0/schemas/
 	touch $@
 
@@ -33,7 +31,7 @@ clean-os:
 	sudo rm -rf $(os)
 	rm -f $(out)/.rpm
 
-bwrap := bwrap --bind $(os) / --proc /proc --dev /dev --bind $$XDG_RUNTIME_DIR $$XDG_RUNTIME_DIR --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd --bind /sys /sys --bind-try /etc/X11/fontpath.d/ /etc/X11/fontpath.d/ --bind /usr/share/fontconfig /usr/share/fontconfig --bind /etc/fonts /etc/fonts --bind /usr/share/fonts /usr/share/fonts --bind $(HOME) $(HOME)
+bwrap := bwrap --bind $(os) / --proc /proc --dev /dev --bind $$XDG_RUNTIME_DIR $$XDG_RUNTIME_DIR --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd --bind /sys /sys --bind-try /etc/X11/fontpath.d/ /etc/X11/fontpath.d/ --bind /usr/share/fontconfig /usr/share/fontconfig --bind /etc/fonts /etc/fonts --bind /usr/share/fonts /usr/share/fonts --bind /etc/passwd /etc/passwd --bind /etc/group /etc/group --bind /etc/resolv.conf /etc/resolv.conf --bind $(HOME) $(HOME)
 
 test: $(out)/.rpm
 	$(bwrap) --chdir $(HOME) /bin/bash
