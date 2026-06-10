@@ -17,7 +17,7 @@ $(out)/.rpm: $(out)/.rpm.download
 	cd $(os) && rmdir lib64 && ln -s usr/lib64
 	mkdir --p $(os)/home/bob
 	cp .bashrc $(os)/home/bob/
-	echo 'bob:x:1000:100:BOB:/home/bob:/bin/bash' >> $(os)/etc/passwd
+	echo 'bob:x:1000:100:BOB TEST USER:/home/bob:/bin/bash' >> $(os)/etc/passwd
 	touch $@
 
 $(out)/.rpm.download: rpm.txt
