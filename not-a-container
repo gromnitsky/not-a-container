@@ -1,7 +1,10 @@
+#!/usr/bin/make -f
+
 ARCH := $(shell uname -m)
 out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
+_dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
@@ -29,20 +32,22 @@ $(out)/.rpm.download: rpm.txt
 
 define rpm-download =
 @mkdir -p $(1)
-grep -v ^# $< | xargs dnf --config=dnf/dnf.conf --setopt=reposdir=dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -v ^# $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 
 clean-os:
 	rm -rf $(os)
 	rm -f $(out)/.rpm
+	cd $(out) && find * -maxdepth 0 -type f -executable | xargs -r rm
 
 test: test-bash
 test-%: $(out)/.rpm cmd-%
 	$(out)/$*
 
-cmd-%: runner.sh
+cmd-%: bin-wrapper.sh
 	cp $< $(out)/$*
+	chmod +x $(out)/$*
 
-$(out)/%.zip: runner.sh $(out)/.rpm
+$(out)/%.zip: bin-wrapper.sh $(out)/.rpm
 	cd $(out) && bsdtar cfa $(notdir $@) `find * -maxdepth 0 -type f -executable` $(notdir $(os))
