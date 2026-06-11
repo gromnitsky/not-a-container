@@ -1,12 +1,16 @@
-alsa-utils
+# tested on Fedora 44
+#
+# mpv + celluloid
+#
+# to check, run `mpv hevc.mp4`, it should not complain of a missing
+# hevc codec; if it does, make sure various libavfilter-free-*.rpm are
+# NOT get pulled in
+
 celluloid
 fdk-aac-free
-glx-utils
-gtk4-devel-tools
 libavdevice
 libglvnd-gles
 libheif-freeworld
-libva-utils
 mesa-dri-drivers
 mesa-va-drivers-freeworld
 mesa-vulkan-drivers
@@ -14,6 +18,16 @@ mpv
 numactl-libs
 ocl-icd
 openh264
-strace
 vulkan-loader
 x264-libs
+
+# mpv already depends on vapoursynth-libs (which depends on python),
+# but without this module, no .vpy script are usable
+python3-vapoursynth
+
+# debug utils
+alsa-utils
+glx-utils
+gtk4-devel-tools
+libva-utils
+strace

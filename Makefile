@@ -24,7 +24,7 @@ $(out)/.rpm.download: rpm.txt
 
 define rpm-download =
 @mkdir -p $(1)
-cat $< | xargs dnf --config=dnf/dnf.conf --setopt=reposdir=dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -v ^# $< | xargs dnf --config=dnf/dnf.conf --setopt=reposdir=dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 
