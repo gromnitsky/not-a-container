@@ -4,12 +4,16 @@ ARCH := $(shell uname -m)
 out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
+pkg := pkg.txt
+pi :=
+pe :=
 _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
 	mkdir -p $(os)
 	for i in $(rpm)/*.rpm; do \
+	  $(if $(pi),for pattern in `cat $(pi)`; do echo "$$i" | grep -q "$$pattern" && break; done && { echo Ignoring $$i; continue; } ;) \
 	  $(if $(V),echo Extracting `basename $$i`;) \
 	  bsdtar xfU $$i -C $(os) \
 	    --exclude usr/share/doc --exclude usr/share/info \
@@ -20,14 +24,14 @@ $(out)/.rpm: $(out)/.rpm.download
 	find $(os) -type f \! -readable -print0 | xargs -0tr rm -f
 	find $(os) -type d \! -writable -print0 | xargs -0tr chmod 755
 	find $(os) -type f \! -writable -print0 | xargs -0tr chmod 644
-# FIXME: remnants of bsdtar sloppy work
-	mv $(os)/lib64/* $(os)/usr/lib64/
-	cd $(os) && rmdir lib64 && ln -s usr/lib64
+	dbus-uuidgen > $(os)/etc/machine-id
+# possible remnants of bsdtar's sloppy work
+	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
 
--include post-extract.mk
+include $(pe)
 
-$(out)/.rpm.download: rpm.txt
+$(out)/.rpm.download: $(pkg)
 	$(call rpm-download,$(rpm))
 
 define rpm-download =

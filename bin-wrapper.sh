@@ -13,6 +13,7 @@ exec bwrap --bind "$__dirname/container" / \
       --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd \
       --bind /etc/passwd /etc/passwd \
       --bind /etc/group /etc/group \
+      --bind /tmp /tmp \
       --bind-try /etc/resolv.conf /etc/resolv.conf \
       --bind-try /etc/X11/fontpath.d /etc/X11/fontpath.d \
       --bind-try /usr/share/fontconfig /usr/share/fontconfig \
