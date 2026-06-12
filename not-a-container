@@ -40,7 +40,7 @@ $(out)/.rpm.download: $(pkg)
 
 define rpm-download =
 @mkdir -p $(1)
-grep -vE '^\s*[-#]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -vE '^\s*[-#@]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 
@@ -57,5 +57,7 @@ cmd-%: bin-wrapper.sh
 	cp $< $(out)/$*
 	chmod +x $(out)/$*
 
-%.zip: bin-wrapper.sh $(out)/.rpm
-	cd $(out) && bsdtar cfa $(CURDIR)/$@ `find * -maxdepth 0 -type f -executable` $(notdir $(os))
+exe = $(shell grep -E '^\s*@' $(pkg) | sed 's/^\s*@//')
+
+%.zip: bin-wrapper.sh $(out)/.rpm $(foreach e, $(exe), cmd-$(e))
+	cd $(out) && bsdtar cfa $(CURDIR)/$@ $(exe) $(notdir $(os))

@@ -2,3 +2,5 @@ sqlitebrowser
 -python
 -fonts
 -hwdata
+
+@sqlitebrowser

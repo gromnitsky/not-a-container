@@ -35,3 +35,12 @@ strace
 # don't extract rpms matching this
 -fonts
 -hwdata
+
+# wrappers for executables in container's /bin
+@mpv
+@celluloid
+@bash
+@vainfo
+@aplay
+@glxinfo
+@gtk4-demo

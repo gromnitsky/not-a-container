@@ -4,3 +4,5 @@ libglvnd-gles
 -python
 -fonts
 -hwdata
+
+@gtk4-demo
