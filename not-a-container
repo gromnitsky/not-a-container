@@ -56,5 +56,5 @@ cmd-%: bin-wrapper.sh
 	cp $< $(out)/$*
 	chmod +x $(out)/$*
 
-$(out)/%.zip: bin-wrapper.sh $(out)/.rpm
-	cd $(out) && bsdtar cfa $(notdir $@) `find * -maxdepth 0 -type f -executable` $(notdir $(os))
+%.zip: bin-wrapper.sh $(out)/.rpm
+	cd $(out) && bsdtar cfa $(CURDIR)/$@ `find * -maxdepth 0 -type f -executable` $(notdir $(os))

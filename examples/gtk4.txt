@@ -1,0 +1,6 @@
+gtk4-devel-tools
+libglvnd-gles
+
+-python
+-fonts
+-hwdata
