@@ -11,18 +11,7 @@ _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
 	mkdir -p $(os)
-	exclude_list=`grep -E '^\s*-' $(pkg) | sed 's/^\s*-//'`; \
-	for i in $(rpm)/*.rpm; do \
-	  for pattern in $$exclude_list; do \
-	    echo "$$i" | grep -q "$$pattern" && break; \
-	  done && { echo IGNORING $$i; continue; } ; \
-	  $(if $(V),echo Extracting `basename $$i`;) \
-	  bsdtar xfU $$i -C $(os) \
-	    --exclude usr/share/doc --exclude usr/share/info \
-	    --exclude usr/lib/.build-id --exclude usr/include \
-	    --exclude usr/share/locale --exclude usr/share/man \
-	  || exit 1; \
-	done
+	$(MAKE) -f $(_dir)/not-a-container -s --no-print-directory $(patsubst %.rpm, %.unpacked, $(wildcard $(rpm)/*.rpm))
 	find $(os) -type f \! -readable -print0 | xargs -0tr chmod 644
 	find $(os) -type d \! -readable -print0 | xargs -0tr chmod 755
 	find $(os) -type f \! -writable -print0 | xargs -0tr chmod 644
@@ -31,6 +20,18 @@ $(out)/.rpm: $(out)/.rpm.download
 # possible remnants of bsdtar's sloppy work
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
+
+exclude_list := $(shell grep -E '^\s*-' $(pkg) | sed 's/^\s*-//' | xargs printf '-e "%s" ')
+
+%.unpacked: %.rpm
+	if echo $< | grep -q $(exclude_list) ; then \
+	  echo IGNORING $<; \
+	else \
+	  bsdtar xfU $< -C $(os) \
+	   --exclude usr/share/doc --exclude usr/share/info \
+	   --exclude usr/lib/.build-id --exclude usr/include \
+	   --exclude usr/share/locale --exclude usr/share/man; \
+	fi
 
 include $(pe)
 
