@@ -4,8 +4,10 @@ ARCH := $(shell uname -m)
 out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
-pkg := pkg.txt
+s :=
 _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
+
+$(if $(wildcard $(s)),,$(error Usage: not-a-container s=spec.txt))
 
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
@@ -20,7 +22,7 @@ $(out)/.rpm: $(out)/.rpm.download
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
 
-get-lines = sed -n 's/^\s*$(1)//p' $(pkg)
+get-lines = sed -n 's/^\s*$(1)//p' $(s)
 exclude_list := $(shell $(call get-lines,-) | xargs printf '-e "%s" ')
 
 %.unpacked: %.rpm
@@ -35,9 +37,9 @@ exclude_list := $(shell $(call get-lines,-) | xargs printf '-e "%s" ')
 
 # load custom makefiles
 $(foreach mk, $(shell $(call get-lines,!)), \
-  $(eval include $$(dir $$(pkg))/$$(mk)))
+  $(eval include $$(dir $$(s))/$$(mk)))
 
-$(out)/.rpm.download: $(pkg)
+$(out)/.rpm.download: $(s)
 	$(call rpm-download,$(rpm))
 
 define rpm-download =
@@ -55,11 +57,11 @@ test: test-bash
 test-%: $(out)/.rpm cmd-%
 	$(out)/$*
 
-cmd-%: bin-wrapper.sh
+cmd-%: $(_dir)/bin-wrapper.sh
 	cp $< $(out)/$*
 	chmod +x $(out)/$*
 
 exe = $(shell $(call get-lines,@))
 
-%.zip: bin-wrapper.sh $(out)/.rpm $(foreach e, $(exe), cmd-$(e))
+%.zip: $(_dir)/bin-wrapper.sh $(out)/.rpm $(foreach e, $(exe), cmd-$(e))
 	cd $(out) && bsdtar cfa $(CURDIR)/$@ $(exe) $(notdir $(os))
