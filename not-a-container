@@ -5,15 +5,17 @@ out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
 pkg := pkg.txt
-pi :=
 pe :=
 _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
 	mkdir -p $(os)
+	exclude_list=`grep -E '^\s*-' $(pkg) | sed 's/^\s*-//'`; \
 	for i in $(rpm)/*.rpm; do \
-	  $(if $(pi),for pattern in `cat $(pi)`; do echo "$$i" | grep -q "$$pattern" && break; done && { echo Ignoring $$i; continue; } ;) \
+	  for pattern in $$exclude_list; do \
+	    echo "$$i" | grep -q "$$pattern" && break; \
+	  done && { echo IGNORING $$i; continue; } ; \
 	  $(if $(V),echo Extracting `basename $$i`;) \
 	  bsdtar xfU $$i -C $(os) \
 	    --exclude usr/share/doc --exclude usr/share/info \
@@ -21,9 +23,10 @@ $(out)/.rpm: $(out)/.rpm.download
 	    --exclude usr/share/locale --exclude usr/share/man \
 	  || exit 1; \
 	done
-	find $(os) -type f \! -readable -print0 | xargs -0tr rm -f
-	find $(os) -type d \! -writable -print0 | xargs -0tr chmod 755
+	find $(os) -type f \! -readable -print0 | xargs -0tr chmod 644
+	find $(os) -type d \! -readable -print0 | xargs -0tr chmod 755
 	find $(os) -type f \! -writable -print0 | xargs -0tr chmod 644
+	find $(os) -type d \! -writable -print0 | xargs -0tr chmod 755
 	dbus-uuidgen > $(os)/etc/machine-id
 # possible remnants of bsdtar's sloppy work
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
@@ -36,7 +39,7 @@ $(out)/.rpm.download: $(pkg)
 
 define rpm-download =
 @mkdir -p $(1)
-grep -v ^# $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -vE '^\s*[-#]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 

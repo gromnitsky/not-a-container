@@ -31,3 +31,7 @@ glx-utils
 gtk4-devel-tools
 libva-utils
 strace
+
+# don't extract rpms matching this
+-fonts
+-hwdata
