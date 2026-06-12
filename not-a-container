@@ -12,21 +12,22 @@ $(if $(wildcard $(s)),,$(error Usage: not-a-container s=spec.txt))
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
 	mkdir -p $(os)
-	$(MAKE) -f $(_dir)/not-a-container -s --no-print-directory $(patsubst %.rpm, %.unpacked, $(wildcard $(rpm)/*.rpm))
+	$(MAKE) -f $(_dir)/not-a-container -s --no-print-directory $(or $(patsubst %.rpm, %.unpacked, $(wildcard $(rpm)/*.rpm)), $(error No RPMs))
 	find $(os) -type f \! -readable -print0 | xargs -0tr chmod 644
 	find $(os) -type d \! -readable -print0 | xargs -0tr chmod 755
 	find $(os) -type f \! -writable -print0 | xargs -0tr chmod 644
 	find $(os) -type d \! -writable -print0 | xargs -0tr chmod 755
 	dbus-uuidgen > $(os)/etc/machine-id
+	cd $(os); ln -sfn usr/bin bin
 # possible remnants of bsdtar's sloppy work
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
 
 get-lines = sed -n 's/^\s*$(1)//p' $(s)
-exclude_list := $(shell $(call get-lines,-) | xargs printf '-e "%s" ')
+exclude_list := $(shell $(call get-lines,-) | xargs -r printf '-e "%s" ')
 
 %.unpacked: %.rpm
-	if echo $< | grep -q $(exclude_list) ; then \
+	if echo $< | grep -q $(or $(exclude_list),-v .); then \
 	  echo IGNORING $<; \
 	else \
 	  bsdtar xfU $< -C $(os) \
@@ -44,7 +45,7 @@ $(out)/.rpm.download: $(s)
 
 define rpm-download =
 @mkdir -p $(1)
-grep -vE '^\s*[-#@!]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -vE '^\s*[-#@!]' $< | xargs -r dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 
