@@ -1,6 +1,9 @@
 sqlitebrowser
+
 -python
 -fonts
 -hwdata
+
+!post-extract.gtk.mk
 
 @sqlitebrowser

@@ -36,6 +36,10 @@ strace
 -fonts
 -hwdata
 
+# celluloid won't start unless we run some gtk utils after we
+# extract all rpms
+!post-extract.gtk.mk
+
 # wrappers for executables in container's /bin
 @mpv
 @celluloid

@@ -5,7 +5,6 @@ out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
 pkg := pkg.txt
-pe :=
 _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 extract: $(out)/.rpm
@@ -21,7 +20,8 @@ $(out)/.rpm: $(out)/.rpm.download
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
 
-exclude_list := $(shell grep -E '^\s*-' $(pkg) | sed 's/^\s*-//' | xargs printf '-e "%s" ')
+get-lines = sed -n 's/^\s*$(1)//p' $(pkg)
+exclude_list := $(shell $(call get-lines,-) | xargs printf '-e "%s" ')
 
 %.unpacked: %.rpm
 	if echo $< | grep -q $(exclude_list) ; then \
@@ -33,14 +33,16 @@ exclude_list := $(shell grep -E '^\s*-' $(pkg) | sed 's/^\s*-//' | xargs printf 
 	   --exclude usr/share/locale --exclude usr/share/man; \
 	fi
 
-include $(pe)
+# load custom makefiles
+$(foreach mk, $(shell $(call get-lines,!)), \
+  $(eval include $$(dir $$(pkg))/$$(mk)))
 
 $(out)/.rpm.download: $(pkg)
 	$(call rpm-download,$(rpm))
 
 define rpm-download =
 @mkdir -p $(1)
-grep -vE '^\s*[-#@]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
+grep -vE '^\s*[-#@!]' $< | xargs dnf --config=$(_dir)/dnf/dnf.conf --setopt=reposdir=$(_dir)/dnf --setopt=cachedir=$(out)/dnf-cache download --destdir=$(1) --arch $(ARCH) --arch noarch --resolve --alldeps
 touch $@
 endef
 
@@ -57,7 +59,7 @@ cmd-%: bin-wrapper.sh
 	cp $< $(out)/$*
 	chmod +x $(out)/$*
 
-exe = $(shell grep -E '^\s*@' $(pkg) | sed 's/^\s*@//')
+exe = $(shell $(call get-lines,@))
 
 %.zip: bin-wrapper.sh $(out)/.rpm $(foreach e, $(exe), cmd-$(e))
 	cd $(out) && bsdtar cfa $(CURDIR)/$@ $(exe) $(notdir $(os))
