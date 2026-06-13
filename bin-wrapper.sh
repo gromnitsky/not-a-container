@@ -10,7 +10,7 @@ __dirname=$(dirname "$(readlink -f "$0")")
 
 exec bwrap --bind "$__dirname/container" / \
       --proc /proc --dev /dev --bind /sys /sys \
-      --dev-bind /dev/dri /dev/dri --dev-bind /dev/snd /dev/snd \
+      --dev-bind-try /dev/dri /dev/dri --dev-bind-try /dev/snd /dev/snd \
       --bind /etc/passwd /etc/passwd \
       --bind /etc/group /etc/group \
       --bind /tmp /tmp \

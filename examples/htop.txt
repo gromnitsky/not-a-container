@@ -1,4 +1,5 @@
 htop
+glibc-langpack-en
 
 -fedora
 -audit
