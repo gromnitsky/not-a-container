@@ -4,14 +4,13 @@ ARCH := $(shell uname -m)
 out := _out/$(ARCH)
 os := $(out)/container
 rpm := $(out)/rpm
-s :=
 _dir := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 $(if $(wildcard $(s)),,$(error Usage: not-a-container s=spec.txt))
 
 extract: $(out)/.rpm
 $(out)/.rpm: $(out)/.rpm.download
-	mkdir -p $(os)
+	mkdir -p $(os)/etc
 	$(MAKE) -f $(_dir)/not-a-container -s --no-print-directory $(or $(patsubst %.rpm, %.unpacked, $(wildcard $(rpm)/*.rpm)), $(error No RPMs))
 	find $(os) -type f \! -readable -print0 | xargs -0tr chmod 644
 	find $(os) -type d \! -readable -print0 | xargs -0tr chmod 755
@@ -19,22 +18,24 @@ $(out)/.rpm: $(out)/.rpm.download
 	find $(os) -type d \! -writable -print0 | xargs -0tr chmod 755
 	dbus-uuidgen > $(os)/etc/machine-id
 	cd $(os); ln -sfn usr/bin bin
-# possible remnants of bsdtar's sloppy work
+# possible remnants of bsdtar's sloppy job
 	[ -h $(os)/lib64 ] || { cd $(os); mv lib64/* usr/lib64/; rmdir lib64 && ln -s usr/lib64; }
 	touch $@
 
 get-lines = sed -n 's/^\s*$(1)//p' $(s)
-exclude_list := $(shell $(call get-lines,-) | xargs -r printf '-e "%s" ')
+exclude_list := $(shell $(call get-lines,-))
+pkg-name = $(notdir $(basename $<))
+exclude_match = $(strip $(foreach pattern,$(exclude_list),$(findstring $(pattern),$(pkg-name))))
 
 %.unpacked: %.rpm
-	if echo $< | grep -q $(or $(exclude_list),-v .); then \
-	  echo IGNORING $<; \
-	else \
-	  bsdtar xfU $< -C $(os) \
-	   --exclude usr/share/doc --exclude usr/share/info \
-	   --exclude usr/lib/.build-id --exclude usr/include \
-	   --exclude usr/share/locale --exclude usr/share/man; \
-	fi
+	$(if $(exclude_match),@echo IGNORING $(pkg-name),$(unpack))
+
+define unpack =
+	bsdtar xfU $< -C $(os) \
+	 --exclude usr/share/doc --exclude usr/share/info \
+	 --exclude usr/lib/.build-id --exclude usr/include \
+	 --exclude usr/share/locale --exclude usr/share/man
+endef
 
 # load custom makefiles
 $(foreach mk, $(shell $(call get-lines,!)), \
